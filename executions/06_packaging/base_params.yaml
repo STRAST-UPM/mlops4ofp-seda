@@ -1,0 +1,11 @@
+# ============================================================
+# Base parameters of P06 — Packaging
+# `make variant6` copies them into the params.yaml of each new variant,
+# replacing the values given on the command line. Do not edit params.yaml.
+# Rules and descriptions: mlops4ofp/schemas/traceability_schema.yaml (param_rules).
+# ============================================================
+
+# P05 variants whose models are packaged (make variant6 PARENTS_F05="v501 v502").
+# The bands (P02) and the temporal regime (P03: Tu, OW, LT, PW)
+# are inherited from their lineage and must be the same for all of them.
+parent_variants_f05: []

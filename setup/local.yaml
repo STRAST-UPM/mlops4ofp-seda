@@ -1,0 +1,71 @@
+# ============================================================
+# MLOps4OFP — LOCAL setup
+# ============================================================
+#
+# Everything on your computer, without remotes:
+#   - lab sessions without remote synchronisation
+#   - local development
+#
+# Usage:
+#   make setup SETUP_CFG=setup/local.yaml
+#   make check-setup
+#
+# ============================================================
+
+# ------------------------------------------------------------
+# GIT — version control of the code
+# ------------------------------------------------------------
+git:
+  # mode: none
+  # Local Git only, no remote.
+  #
+  # If the local repository does not exist yet:
+  #   git init
+  #   git config user.name "Your Name"
+  #   git config user.email "you@example.com"
+  #   git add -A
+  #   git commit -m "Initial commit"
+  #
+  mode: none
+
+  # remote_url: not used in local mode
+
+
+# ------------------------------------------------------------
+# DVC — storage of datasets and artifacts
+# ------------------------------------------------------------
+dvc:
+  # backend: local
+  # Storage in a folder of the project (.dvc_storage)
+  #
+  backend: local
+
+  # path:
+  # Folder where DVC keeps the data; created if it does not exist.
+  #
+  path: ./.dvc_storage
+
+
+# ------------------------------------------------------------
+# MLFLOW — experiment tracking
+# ------------------------------------------------------------
+mlflow:
+  # MLflow is active and records the runs of the phases.
+  enabled: true
+
+  # backend: local
+  # MLflow runs stored in ./mlruns
+  backend: local
+
+  # tracking_uri: URI used by every phase
+  tracking_uri: file:./mlruns
+
+
+# ============================================================
+# CHECK:
+#   make check-setup
+#
+# If the check fails, make sure that:
+#   - the Git repository is initialised (git init)
+#   - you can write in the project folder
+# ============================================================

@@ -1,0 +1,23 @@
+# ============================================================
+# Initial thresholds of the P03 warnings (Stage Report, section 3)
+# ============================================================
+# A starting point for the students' judgement of "good enough", not a pass
+# mark: a warning states a fact and its possible consequence, never a verdict.
+# The lecturer may tune the values here without touching the code.
+# ============================================================
+
+P03-W01:
+  threshold: 5.0
+  description: Opened windows removed because they contain NaN events (%)
+
+P03-W02:
+  threshold: 10.0
+  description: Written windows with no event in the observation window (%)
+
+P03-W03:
+  threshold: 50.0
+  description: Mean overlap of the observation windows of consecutive written windows (%)
+
+P03-W04:
+  threshold: 1.0
+  description: Written windows that span an interruption of the series (%)

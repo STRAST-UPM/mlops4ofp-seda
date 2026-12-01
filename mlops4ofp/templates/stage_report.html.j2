@@ -1,0 +1,277 @@
+{#
+  MLOps4OFP Stage Report — single template for P01…P07.
+  Input: `s` = the stage summary (<phase>_summary.json, stage_summary_schema.yaml).
+  Order (simplified 2026-11-26): header, 1 output summary, 2 quality indicators,
+  3 warnings and limitations, 4 diagnostics, A details (collapsed).
+  Self-contained: CSS below, figures embedded as data: URIs (`images`).
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ s.stage.id }} {{ s.stage.name }} · {{ s.variant }} — MLOps4OFP Stage Report</title>
+<style>
+  :root { --ink:#1d2430; --muted:#5b6575; --line:#d9dee6; --soft:#f4f6f9; --accent:#1f5fa8;
+          --pass:#1e7a3c; --pass-bg:#e6f4ea; --fail:#b3261e; --fail-bg:#fbe9e7; --warn:#8a5a00; --warn-bg:#fff4dc; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#fff; color:var(--ink);
+         font:15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--line); }
+  h2 .n { color: var(--muted); font-weight: 400; margin-right: 6px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  p { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  .na { color: var(--muted); font-style: italic; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 14px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.txt { text-align: right; overflow-wrap: anywhere; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+  .table-wrap { overflow-x: auto; }
+  .header { border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; background: var(--soft); }
+  .header table { margin: 0; }
+  .header th { background: none; width: 150px; color: var(--muted); font-weight: 500; border: 0; padding: 2px 8px 2px 0; }
+  .header td { border: 0; padding: 2px 0; }
+  .highlight td, .highlight th { font-size: 15px; }
+  .highlight td.num { font-weight: 600; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .pass { color: var(--pass); background: var(--pass-bg); }
+  .fail { color: var(--fail); background: var(--fail-bg); }
+  .changed { color: var(--accent); font-weight: 600; }
+  .box { border-radius: 6px; padding: 10px 14px; margin: 10px 0; }
+  .box.fail { border: 1px solid var(--fail); }
+  .box.warn { color: var(--warn); background: var(--warn-bg); border: 1px solid #e9c46a; }
+  figure { margin: 12px 0 20px; }
+  figure img { max-width: 100%; height: auto; border: 1px solid var(--line); }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  ul { margin: 6px 0; padding-left: 22px; }
+  details { border: 1px solid var(--line); border-radius: 6px; margin: 6px 0; padding: 0 12px; }
+  details[open] { padding-bottom: 10px; }
+  summary { cursor: pointer; padding: 7px 0; font-weight: 600; }
+  summary .muted { font-weight: 400; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+  @media print {
+    main { max-width: none; padding: 0; }
+    h2 { break-after: avoid; }
+    figure, table { break-inside: avoid; }
+    details > *:not(summary) { display: block; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+{# ---------------- Standard header (§5.1) ---------------- #}
+<h1>MLOps4OFP Stage Report</h1>
+<div class="header">
+<table>
+  <tr><th>Stage</th><td><strong>{{ s.stage.id }} – {{ s.stage.name }}</strong> · CRISP-DM: {{ s.stage.crisp_dm }}</td></tr>
+  {% if s.prediction_name is not none %}
+  <tr><th>Prediction</th><td><strong>{{ s.prediction_name }}</strong></td></tr>
+  {% endif %}
+  <tr><th>Variant</th><td><strong>{{ s.variant }}</strong> · parent:
+    {% if s.parent is none %}none (first stage)
+    {% elif s.parent.variant is string %}{{ s.parent.stage }} / {{ s.parent.variant }}
+    {% else %}{{ s.parent.stage }} / {{ s.parent.variant | join(", ") }}{% endif %}
+  </td></tr>
+  {% if s.configuration %}
+  <tr><th>Parameters</th><td>{% for c in s.configuration if c.name != "parent_variant" and (c.value != c.default or c.name in header_keys) %}<span class="mono{{ ' changed' if c.value != c.default else '' }}">{{ c.name }}</span>&nbsp;=&nbsp;{{ c.value | value(c.unit) }}{{ " · " if not loop.last }}{% endfor %}
+    <span class="muted"> · the other parameters keep their defaults (A1)</span></td></tr>
+  {% endif %}
+  <tr><th>Status</th><td>
+    {% if s.execution.status == "completed" %}<span class="badge pass">completed</span>
+    {% else %}<span class="badge fail">{{ s.execution.status }}</span>{% endif %}
+    {% if s.validity_checks %} · validity checks:
+      {% if n_passed == n_checks %}<span class="badge pass">{{ n_passed }} of {{ n_checks }} PASS</span>
+      {% else %}<span class="badge fail">{{ n_checks - n_passed }} of {{ n_checks }} FAIL</span> — this variant cannot be a parent (see A3){% endif %}
+    {% endif %}
+    · {{ s.execution.started_at | time }} ({{ s.execution.duration_s | value("s") }})
+  </td></tr>
+</table>
+</div>
+<p class="muted">{{ s.purpose }}</p>
+
+{% if s.execution.failure %}
+<div class="box fail">
+  <strong>The run failed during the “{{ s.execution.failure.step }}” step.</strong>
+  <p>{{ s.execution.failure.message }}</p>
+  <p><strong>What to do:</strong> {{ s.execution.failure.hint }}</p>
+  <p class="muted">The sections below show what was recorded before the failure. Full log: <code>logs/run.log</code>.</p>
+</div>
+{% endif %}
+
+{% set main_outputs = s.output_summary | rejectattr("key", "in", secondary_keys) | list %}
+{% set main_indicators = s.quality_indicators | rejectattr("key", "in", secondary_keys) | list %}
+{% set other_outputs = (s.output_summary + s.quality_indicators) | selectattr("key", "in", secondary_keys) | list %}
+
+{# ---------------- 1. Output summary ---------------- #}
+<h2><span class="n">1</span>Output summary</h2>
+{% if main_outputs %}
+<div class="table-wrap"><table class="highlight">
+  {% for o in main_outputs %}
+  <tr><th>{{ o.label }}</th><td class="{{ 'num' if o.value is number else 'txt' }}">{{ o.value | value(o.unit) }}</td></tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="na">No outputs recorded.</p>{% endif %}
+
+{# ---------------- 2. Quality indicators ---------------- #}
+<h2><span class="n">2</span>Quality indicators</h2>
+{% if main_indicators %}
+<div class="table-wrap"><table class="highlight">
+  {% for q in main_indicators %}
+  <tr><th>{{ q.label }}</th><td class="{{ 'num' if q.value is number else 'txt' }}">{{ q.value | value(q.unit) }}</td></tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="na">No quality indicators recorded.</p>{% endif %}
+
+{# ---------------- 3. Warnings and limitations ---------------- #}
+<h2><span class="n">3</span>Warnings and limitations</h2>
+{% if s.parent is none %}
+<p class="na">{{ s.stage.id }} has no thresholds: data understanding is open, so this report only describes.</p>
+{% elif s.warnings %}
+<p class="muted">Facts compared with initial thresholds (a starting point for your judgement, not a pass mark).</p>
+{% for w in s.warnings %}
+<div class="box warn"><span class="mono">{{ w.code }}</span> {{ w.message }}</div>
+{% endfor %}
+{% else %}<p class="na">No warnings were raised with the current thresholds.</p>{% endif %}
+{% if s.limitations %}
+<ul>{% for l in s.limitations %}<li>{{ l }}</li>{% endfor %}</ul>
+{% endif %}
+
+{# ---------------- 4. Diagnostics ---------------- #}
+<h2><span class="n">4</span>Diagnostics</h2>
+{% for d in s.diagnostics %}
+<h3>{{ d.id }}. {{ d.title }}</h3>
+{% if d.type == "figure" %}
+<figure>
+  {% if images[d.id] %}<img src="{{ images[d.id] }}" alt="{{ d.title }}">
+  {% else %}<p class="na">Figure not found: <code>{{ d.path }}</code></p>{% endif %}
+  <figcaption>{{ d.caption }}</figcaption>
+</figure>
+{% elif d.type == "figure_group" %}
+<p class="muted">{{ d.caption }} Open each section to see its figure.</p>
+{% for it in d["items"] %}
+<details>
+  <summary>{{ it.label }}{% if it.note %} <span class="muted">· {{ it.note }}</span>{% endif %}</summary>
+  {% set img = images[d.id ~ "." ~ loop.index0] %}
+  {% if img %}<img src="{{ img }}" alt="{{ d.title }} — {{ it.label }}" style="max-width:100%">
+  {% else %}<p class="na">Figure not found: <code>{{ it.path }}</code></p>{% endif %}
+</details>
+{% endfor %}
+{% else %}
+{% if d.get("collapsed") %}<details><summary>Show the table <span class="muted">({{ d.rows | length }} rows)</span></summary>{% endif %}
+<div class="table-wrap"><table>
+  <tr>{% for c in d.columns %}<th>{{ c }}</th>{% endfor %}</tr>
+  {% for row in d.rows %}
+  <tr>{% for v in row %}<td{% if v is number %} class="num"{% endif %}>{{ v | value }}</td>{% endfor %}</tr>
+  {% endfor %}
+</table></div>
+{% if d.get("collapsed") %}</details>{% endif %}
+<p class="muted">{{ d.caption }}</p>
+{% endif %}
+{% else %}<p class="na">No diagnostics recorded.</p>
+{% endfor %}
+
+{# ---------------- Appendix: details for traceability (collapsed) ---------------- #}
+<h2><span class="n">A</span>Details</h2>
+<p class="muted">Configuration, lineage and files of this run, for traceability.</p>
+
+<details>
+  <summary>A1. Configuration <span class="muted">(params.yaml)</span></summary>
+  {% if s.configuration %}
+  <p class="muted">Parameters of <code>params.yaml</code> (set with <code>make variant{{ s.stage.id[-1] }}</code>). Values that differ from the default are highlighted.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Parameter</th><th>Value</th><th>Default</th><th>Usage</th><th>Description</th></tr>
+    {% for c in s.configuration %}
+    <tr><td class="mono">{{ c.name }}</td>
+        <td class="{{ 'changed' if c.value != c.default else '' }}">{{ c.value | value(c.unit) }}</td>
+        <td class="muted">{{ c.default | value(c.unit) }}</td>
+        <td>{{ {"used_here": "used here", "carried": "carried to later stages", "used_here_and_carried": "used here and carried"}[c.usage] }}</td>
+        <td>{{ c.description }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="na">No parameters.</p>{% endif %}
+  {% if other_outputs %}
+  <h3>Other recorded values</h3>
+  <div class="table-wrap"><table>
+    {% for o in other_outputs %}
+    <tr><th>{{ o.label }}</th><td class="{{ 'num' if o.value is number else 'txt' }}">{{ o.value | value(o.unit) }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% endif %}
+</details>
+
+<details>
+  <summary>A2. Inputs, lineage and parent readiness</summary>
+  <h3>Input files</h3>
+  {% if s.inputs %}
+  <div class="table-wrap"><table>
+    <tr><th>Role</th><th>Path</th><th>Size</th><th>Fingerprint (sha256)</th></tr>
+    {% for f in s.inputs %}
+    <tr><td>{{ f.role }}</td><td class="mono">{{ f.path }}</td><td class="num">{{ f.bytes | bytes }}</td>
+        <td class="mono" title="{{ f.sha256 or '' }}">{{ (f.sha256[:12] ~ "…") if f.sha256 else "—" }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="na">No input files recorded.</p>{% endif %}
+  <h3>Lineage down to the RAW data</h3>
+  {% if s.lineage %}
+  <div class="table-wrap"><table>
+    <tr><th>Link</th><th class="num">Quantity</th><th>Stage / variant</th><th>Note</th></tr>
+    {% for l in s.lineage %}
+    <tr><td>{{ l.label }}</td><td class="num">{{ l.value | value }}</td><td>{{ l.stage }} {{ l.variant }}</td><td>{{ l.note | default("") }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="na">No lineage recorded.</p>{% endif %}
+  <h3>Parent readiness</h3>
+  {% if s.parent is none %}
+  <p class="na">Not applicable: {{ s.stage.id }} is the first stage and has no parent.</p>
+  {% elif s.parent_readiness %}
+  <p class="muted">How the parent's results meet the needs of this stage (information only; it never blocks a run).</p>
+  <ul>
+    {% for r in s.parent_readiness %}
+    <li><span class="mono">{{ r.code }}</span> {{ r.message }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="na">No readiness information recorded.</p>{% endif %}
+</details>
+
+<details{% if n_passed < n_checks %} open{% endif %}>
+  <summary>A3. Validity checks <span class="muted">({{ n_passed }} of {{ n_checks }} passed)</span></summary>
+  {% if s.validity_checks %}
+  {% if n_passed < n_checks %}<p><strong>This variant cannot be used as a parent</strong> until the failed checks are solved.</p>{% endif %}
+  <div class="table-wrap"><table>
+    <tr><th>Code</th><th>Check</th><th>Result</th><th>Detail</th></tr>
+    {% for c in s.validity_checks %}
+    <tr><td class="mono">{{ c.code }}</td><td>{{ c.description }}</td>
+        <td>{% if c.passed %}<span class="badge pass">PASS</span>{% else %}<span class="badge fail">FAIL</span>{% endif %}</td>
+        <td>{{ c.detail | default("") }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="na">No validity checks recorded.</p>{% endif %}
+</details>
+
+<details>
+  <summary>A4. Generated artifacts and environment</summary>
+  {% if s.artifacts %}
+  <div class="table-wrap"><table>
+    <tr><th>Role</th><th>Path</th><th>Format</th><th class="num">Size</th></tr>
+    {% for a in s.artifacts %}
+    <tr><td>{{ a.role }}</td><td class="mono">{{ a.path }}</td><td>{{ a.format }}</td><td class="num">{{ a.bytes | bytes }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="na">No artifacts recorded.</p>{% endif %}
+  <p class="muted">Code version <span class="mono">{{ s.execution.git_commit }}</span> · image <span class="mono">{{ s.execution.image }}</span></p>
+</details>
+
+<footer>
+  Generated by MLOps4OFP from <code>{{ s.stage.folder }}_summary.json</code> (report version {{ s.report_version }}) ·
+  Python {{ s.execution.python }}{% for lib, v in s.execution.libraries.items() %} · {{ lib }} {{ v }}{% endfor %}
+</footer>
+
+</main>
+</body>
+</html>

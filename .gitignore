@@ -1,0 +1,61 @@
+# =====================================================
+# GITIGNORE FOR MLOPS4OFP — PHASES, VARIANTS AND DVC
+# =====================================================
+
+# === GLOBAL OUTPUT FILES (NOT VERSIONED) ===
+/outputs/
+/local_dvc_store/
+/local_dvc_store/*
+
+# === DVC CACHE (NEVER commit these folders) ===
+/.dvc/cache/
+/.dvc/tmp/
+
+# === DATA: all of data/ is ignored ===
+# The dataset (raw.csv.gz) is distributed separately (course Moodle): never commit it.
+# raw.csv is rebuilt with `make data` from raw.csv.gz.
+data/*
+!data/.gitkeep
+
+# environment
+.venv/
+__pycache__/
+
+# datasets and outputs
+exports/
+*.parquet
+
+# Raw test files
+data/raw_merged.csv
+data/raw.csv
+
+setup/gdrive_credentials.json
+
+# === IGNORE THE ARTIFACTS OF THE VARIANTS ===
+executions/*/v*/**/*.parquet
+executions/*/v*/**/*.csv
+executions/*/v*/**/*.json
+executions/*/v*/**/*.html
+executions/*/v*/**/figures/
+executions/*/v*/**/reports/
+
+# ⚠️ KEEP THE .dvc FILES (small and needed)
+!executions/*/v*/*.dvc
+
+# === OLD NOTEBOOKS ===
+notebooks-old/*
+
+# === ENVIRONMENTS AND SYSTEM FILES ===
+#.venv/
+.DS_Store
+.idea/
+#.vscode/*
+*.log
+__pycache__/
+
+# === Local DVC and MLflow storage (never in git) ===
+/.dvc_storage/
+/mlruns/
+
+# Configuration created by `make setup` (specific to every copy)
+/.mlops4ofp/

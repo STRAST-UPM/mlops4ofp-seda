@@ -1,0 +1,19 @@
+# ============================================================
+# Initial thresholds of the P06 warnings (Stage Report, section 3)
+# ============================================================
+# A starting point for the students' judgement of "good enough", not a pass
+# mark: a warning states a fact and its possible consequence, never a verdict.
+# The lecturer may tune the values here without touching the code.
+# ============================================================
+
+P06-W01:
+  threshold: 1
+  description: Different prediction targets in one package above this number
+
+P06-W02:
+  threshold: 2.0
+  description: A packaged model whose test PR-AUC is below this multiple of chance (share of positives)
+
+P06-W03:
+  threshold: 5
+  description: A packaged model tested on fewer incidents than this number

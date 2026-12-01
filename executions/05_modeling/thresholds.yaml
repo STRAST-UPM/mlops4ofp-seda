@@ -1,0 +1,19 @@
+# ============================================================
+# Initial thresholds of the P05 warnings (Stage Report, section 3)
+# ============================================================
+# A starting point for the students' judgement of "good enough", not a pass
+# mark: a warning states a fact and its possible consequence, never a verdict.
+# The lecturer may tune the values here without touching the code.
+# ============================================================
+
+P05-W01:
+  threshold: 5
+  description: Incidents (episodes, independent positive cases) in the test partition below this number
+
+P05-W02:
+  threshold: 0.2
+  description: Difference between validation and test PR-AUC above this value
+
+P05-W03:
+  threshold: 2.0
+  description: Test PR-AUC below this multiple of the share of positives in test (random classifier)

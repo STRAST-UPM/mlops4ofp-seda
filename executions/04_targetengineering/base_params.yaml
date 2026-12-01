@@ -1,0 +1,16 @@
+# ============================================================
+# Base parameters of P04 — Target engineering
+# `make variant4` copies them into the params.yaml of each new variant,
+# replacing the values given on the command line. Do not edit params.yaml.
+# Rules and descriptions: mlops4ofp/schemas/traceability_schema.yaml (param_rules).
+# ============================================================
+
+# Human-readable name of the prediction target (make variant4 PREDICTION_NAME=…),
+# e.g. Battery_Active_Power_any-to-80_100. Shown in the reports from P04 to P07.
+prediction_name: null
+
+# Prediction target (make variant4 OBJECTIVE="{operator: OR, events: [...]}"):
+# a window is positive (1) if its prediction window (PW) contains ANY of the events.
+# The event names come from the event catalog of the P02 variant of the lineage
+# (02_prepareeventsds_event_catalog.json, or table D6 of the P02 report).
+prediction_objective: null

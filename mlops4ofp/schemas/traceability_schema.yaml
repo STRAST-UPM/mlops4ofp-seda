@@ -1,0 +1,454 @@
+# ============================================================
+# TRACEABILITY SCHEMA — mlops4ofp (variants)
+# ============================================================
+
+version: "1.1"
+
+metadata:
+  description: "Traceability schema of the assets created by the MLOps4OFP workflow, with variants."
+  compatible_traceability_format: ">=1.0"
+
+fields:
+
+  stage:
+    type: string
+    required: true
+
+  timestamp:
+    type: string
+    required: true
+
+  inputs:
+    type: list
+    required: false
+
+  outputs:
+    type: list
+    required: false
+
+  params:
+    type: dict
+    required: false
+
+  git:
+    type: dict
+    required: false
+
+  variant:
+    type: string
+    required: false
+
+  parent_variant:
+    type: string
+    required: false
+
+  parent_variants:
+    type: list
+    element_type: string
+    required: false
+
+
+# ============================================================
+# STAGES — the single catalogue of the workflow phases
+# ============================================================
+# Key: phase folder under executions/. For each stage:
+#   id        identifier shown to students (P01…P07)
+#   name      human-readable name
+#   crisp_dm  CRISP-DM activity the stage belongs to
+#   parent    folder of the parent stage. P01 is the only stage without a
+#             parent; every other variant must name an existing parent
+#             variant of this stage (checked by `make variantN`).
+#   purpose   fixed text for the "Purpose" section of the Stage Report.
+# Read through traceability.stage_info(); no other file repeats this data.
+
+stages:
+
+  "01_explore":
+    id: P01
+    name: Explore
+    crisp_dm: Data Understanding
+    parent: null
+    purpose: >-
+      Describe the RAW microgrid measurements: time range, sampling interval,
+      variables, missing and invalid values. The evidence supports deciding
+      whether the data are suitable for online failure prediction and which
+      limitations must be considered in the next phases.
+
+  "02_prepareeventsds":
+    id: P02
+    name: Prepare events
+    crisp_dm: Data Preparation
+    parent: "01_explore"
+    purpose: >-
+      Turn the cleaned measurements into discrete events (band levels and/or
+      transitions per variable). The evidence supports deciding whether the
+      event definition captures the behaviour that the prediction must anticipate.
+
+  "03_preparewindowsds":
+    id: P03
+    name: Prepare windows
+    crisp_dm: Data Preparation
+    parent: "02_prepareeventsds"
+    purpose: >-
+      Group events into observation windows (OW) followed, after a lead time (LT),
+      by prediction windows (PW). The evidence supports deciding whether the
+      temporal regime produces enough usable windows for the prediction problem.
+
+  "04_targetengineering":
+    id: P04
+    name: Target engineering
+    crisp_dm: Data Preparation (target definition)
+    parent: "03_preparewindowsds"
+    purpose: >-
+      Define the prediction target from the events in the prediction window and
+      label every window as positive or negative. The evidence supports deciding
+      whether the target is meaningful and sufficiently represented to be learned.
+
+  "05_modeling":
+    id: P05
+    name: Modeling
+    crisp_dm: Modeling + Evaluation
+    parent: "04_targetengineering"
+    purpose: >-
+      Train and evaluate a classifier for the defined target, compared with simple
+      baselines. The evidence supports deciding whether the model predicts the
+      target better than chance and is good enough for its intended use.
+
+  "06_packaging":
+    id: P06
+    name: Packaging
+    crisp_dm: Deployment (preparation)
+    parent: "05_modeling"
+    purpose: >-
+      Seal one or more trained models, with their temporal regime and a reference
+      dataset, into a deployable package. The evidence supports deciding whether
+      the package is complete and consistent for deployment.
+
+  "07_deployrun":
+    id: P07
+    name: Deploy-run
+    crisp_dm: Deployment (serving and validation)
+    parent: "06_packaging"
+    purpose: >-
+      Serve the package as a prediction service, replay the reference dataset as
+      requests and compare the predictions with the offline evaluation. The
+      evidence supports deciding whether the service reproduces the behaviour
+      observed during model evaluation.
+
+
+# ============================================================
+# PARAMETER RULES PER PHASE
+# ============================================================
+
+param_rules:
+
+  # Optional keys used by the Stage Report (Configuration section):
+  #   description  what the parameter means
+  #   unit         unit of the value ("" if none)
+  #   usage        used_here | carried | used_here_and_carried (default used_here)
+
+  "01_explore":
+    raw_dataset_path:
+      type: string
+      required: true
+      description: RAW dataset file (CSV, CSV.gz or parquet), relative to the project folder (make variant1 RAW=…)
+
+    cleaning_strategy:
+      type: string
+      enum: ["none", "basic", "full"]
+      required: true
+      description: "Cleaning: none (keep values as they are), basic (nan_values → missing), full (basic + error_values_by_column, then drop rows with every variable missing)"
+
+    nan_values:
+      type: list
+      element_type: number
+      required: true
+      description: Values that mean 'no valid measurement' in every variable (used by basic and full)
+
+    error_values_by_column:
+      type: dict
+      required: true
+      description: 'Invalid values of specific variables, e.g. {"Outlet_Temperature": [-52.5]} (used by full)'
+
+
+  "02_prepareeventsds":
+    band_thresholds_pct:
+      type: list
+      element_type: number
+      required: true
+      min_items: 1
+      element_range: [0, 100]
+      strictly_increasing: true
+      unit: "% of range"
+      usage: used_here_and_carried
+      description: "Band limits as % of the range [min, max] of each variable (make variant2 BANDS=…); e.g. 40 60 80 gives bands 0_40, 40_60, 60_80, 80_100. They name the events used by the later phases"
+
+    event_strategy:
+      type: string
+      enum: ["levels", "transitions", "both"]
+      required: true
+      description: "Events per variable: transitions (the value moves to another band), levels (the band of every observation) or both (make variant2 STRATEGY=…; default transitions; levels and both need much more memory)"
+
+    nan_handling:
+      type: string
+      enum: ["keep", "discard"]
+      required: true
+      description: "Missing values: keep (an event <variable>_NaN_NaN marks each one) or discard (no event) (make variant2 NAN=…)"
+
+    parent_variant:
+      type: string
+      required: true
+      regex: "^v[0-9]{3}$"
+      description: P01 variant whose dataset is turned into events (make variant2 PARENT=…)
+
+    Tu:
+      type: number
+      required: false
+      exclusive_min: 0
+      unit: s
+      usage: used_here_and_carried
+      description: "Sampling interval. Empty: inherited from P01. Transitions are only counted between observations exactly Tu apart (make variant2 TU=…)"
+
+  "03_preparewindowsds":
+
+    OW:
+      type: number
+      required: true
+      integer: true
+      exclusive_min: 0
+      unit: Tu
+      usage: used_here_and_carried
+      description: "Observation window = OFP data window Δt_d: the past the prediction looks at, in units of Tu (with Tu = 10 s, OW = 600 is 100 min) (make variant3 OW=…)"
+
+    LT:
+      type: number
+      required: true
+      integer: true
+      min: 0
+      unit: Tu
+      usage: used_here_and_carried
+      description: "Lead time = OFP Δt_l, between the end of OW and the start of PW, in units of Tu; it must cover the warning time Δt_w the operator needs to react (make variant3 LT=…)"
+
+    PW:
+      type: number
+      required: true
+      integer: true
+      exclusive_min: 0
+      unit: Tu
+      usage: used_here_and_carried
+      description: "Prediction window = OFP prediction period Δt_p: where the predicted event must fall, in units of Tu; shorter is more precise but harder (make variant3 PW=…)"
+
+    stride:
+      type: number
+      required: true
+      integer: true
+      min: 1
+      unit: Tu
+      usage: used_here_and_carried
+      description: "Step between the starts of two candidate windows, in units of Tu; 1 opens a candidate window every Tu (make variant3 STRIDE=…)"
+
+
+    Tu:
+      type: number
+      required: false
+      exclusive_min: 0
+      unit: s
+      usage: used_here_and_carried
+      description: "Sampling interval. Empty: inherited from P02 (make variant3 TU=…)"
+
+    window_strategy:
+      type: string
+      enum: ["synchro", "asynOW", "withinPW", "asynPW"]
+      required: true
+      description: "Which candidate windows are opened: synchro (OW or PW has events), asynOW (OW starts with an event), withinPW (PW has events), asynPW (PW starts with an event) (make variant3 WS=…)"
+
+    nan_strategy:
+      type: string
+      enum: ["preserve", "discard"]
+      required: true
+      description: "Windows with NaN events in OW or PW: preserve (kept) or discard (removed) (make variant3 NAN=…)"
+
+    parent_variant:
+      type: string
+      required: true
+      regex: "^v[0-9]{3}$"
+      description: P02 variant whose events are grouped in windows (make variant3 PARENT=…)
+
+  "04_targetengineering":
+
+    prediction_name:
+      type: string
+      required: true
+      regex: "^[A-Za-z0-9][A-Za-z0-9_.+-]{0,99}$"
+      usage: used_here_and_carried
+      description: "Human-readable name of the prediction target, shown instead of the variant id from P04 to P07 (make variant4 PREDICTION_NAME=…)"
+
+    prediction_objective:
+      type: dict
+      required: true
+      usage: used_here_and_carried
+      description: "Target: a window is positive (1) if its PW contains any of the events (operator OR); event names from the P02 catalog (make variant4 OBJECTIVE=…)"
+
+    parent_variant:
+      type: string
+      required: true
+      regex: "^v[0-9]{3}$"
+      description: P03 variant whose windows are labelled (make variant4 PARENT=…)
+
+  # Rule key `fixed: true`: the value of base_params.yaml is used for the whole course;
+  # `make variantN` refuses to change it and the report shows it as fixed.
+  "05_modeling":
+
+    parent_variant:
+      type: string
+      required: true
+      regex: "^v[0-9]{3}$"
+      description: P04 variant whose labelled windows are used (make variant5 PARENT=…)
+
+    model_family:
+      type: string
+      required: true
+      enum: [dense_bow, sequence_embedding, cnn1d]
+      usage: used_here_and_carried
+      description: "dense_bow (counts of each event in OW, order ignored), sequence_embedding (events in order, averaged embeddings), cnn1d (events in order, 1-D convolution) (make variant5 MODEL_FAMILY=…)"
+
+    imbalance_strategy:
+      type: string
+      required: true
+      enum: [none, auto, rare_events]
+      description: "Class imbalance, in the training partition only: none, auto (positives weighted by negatives/positives) or rare_events (all positives + at most imbalance_max_majority negatives) (make variant5 IMBALANCE_STRATEGY=…)"
+
+    imbalance_max_majority:
+      type: number
+      required: false
+      integer: true
+      min: 1
+      description: "With rare_events: maximum number of negative training windows kept (make variant5 IMBALANCE_MAX_MAJ=…)"
+
+    epochs:
+      type: number
+      required: true
+      integer: true
+      min: 1
+      description: "Training epochs of every trial (make variant5 EPOCHS=…)"
+
+    max_trials:
+      type: number
+      required: true
+      integer: true
+      min: 1
+      description: "Trials: hyperparameter combinations drawn at random from the search space (make variant5 TRIALS=…)"
+
+    episode_gap:
+      type: number
+      required: true
+      integer: true
+      min: 1
+      unit: Tu
+      usage: used_here_and_carried
+      description: "Incident separation, in units of Tu: occurrences of the target events closer than this belong to the same incident (one failure). Used only to evaluate by incident; a property of the managed system, estimated by its domain experts (default 2160 = 6 h with Tu = 10 s) (make variant5 EPISODE_GAP=…)"
+
+    seed:
+      type: number
+      required: true
+      integer: true
+      fixed: true
+      description: Seed of every random choice (split, sampling, trials, initial weights)
+
+    split:
+      type: dict
+      required: true
+      fixed: true
+      description: "Share of the time blocks for training, validation and test"
+
+    block_days:
+      type: number
+      required: true
+      exclusive_min: 0
+      fixed: true
+      unit: days
+      description: "Length of the time blocks of the split; windows within OW+LT+PW of a block border are not used"
+
+    selection_metric:
+      type: string
+      required: true
+      enum: [pr_auc]
+      fixed: true
+      description: "Trial selection: area under the precision-recall curve on the validation partition"
+
+    threshold_rule:
+      type: string
+      required: true
+      enum: [max_f1]
+      fixed: true
+      description: "Decision threshold: the one with the highest F1 on the validation partition"
+
+    max_train_samples:
+      type: number
+      required: false
+      integer: true
+      min: 1
+      fixed: true
+      description: "Maximum training windows (empty: no limit)"
+
+    search_space:
+      type: dict
+      required: true
+      fixed: true
+      description: "Hyperparameter values the trials choose from (common + per model family)"
+
+
+  "06_packaging":
+
+    parent_variants_f05:
+      type: list
+      element_type: string
+      required: true
+      min_items: 1
+      element_regex: "^v[0-9]{3}$"
+      description: "P05 variants whose models are packaged; they must share the bands (P02) and the temporal regime (P03) of their lineage (make variant6 PARENTS_F05=\"v501 v502\")"
+
+
+  "07_deployrun":
+
+    parent_variant:
+      type: string
+      required: true
+      regex: "^v[0-9]{3}$"
+      description: P06 variant whose package is deployed (make variant7 PARENT=…)
+
+    period:
+      type: string
+      required: true
+      enum: [test_incidents, test, range, all]
+      description: "Measurements replayed: test_incidents (the test blocks of P05 with incidents), test (all the test blocks) range (from period_from to period_to) or all (the whole dataset) (make variant7 PERIOD=…)"
+
+    period_from:
+      type: string
+      required: false
+      description: "With PERIOD=range: first instant, YYYY-MM-DD[ HH:MM:SS] (make variant7 FROM=…)"
+
+    period_to:
+      type: string
+      required: false
+      description: "With PERIOD=range: last instant, YYYY-MM-DD[ HH:MM:SS] (make variant7 TO=…)"
+
+    chunk:
+      type: number
+      required: true
+      integer: true
+      min: 1
+      description: "Rows (one per Tu) sent in each request; 1 is a real sensor stream (make variant7 CHUNK=…)"
+
+    tu_real:
+      type: number
+      required: true
+      min: 0
+      unit: s
+      description: "Real seconds per Tu while replaying (time scale: 0.01 sends 100 rows per second); 0 sends as fast as possible (make variant7 TU_REAL=…)"
+
+    transport:
+      type: string
+      required: true
+      enum: [http, memory]
+      description: "http: requests to the Flask service over the network (as a real client); memory: the same service called directly, without network (much faster, same predictions) (make variant7 TRANSPORT=…)"

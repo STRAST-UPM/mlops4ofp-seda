@@ -1,0 +1,47 @@
+# ============================================================
+# Base parameters of P05 — Modeling
+# `make variant5` copies them into the params.yaml of each new variant,
+# replacing the values given on the command line. Do not edit params.yaml.
+# Rules and descriptions: mlops4ofp/schemas/traceability_schema.yaml (param_rules).
+# Parameters marked "fixed" are the same for the whole course.
+# ============================================================
+
+# --- Set with make variant5 ---------------------------------
+parent_variant: null            # PARENT: the P04 variant
+model_family: null              # MODEL_FAMILY: dense_bow | sequence_embedding | cnn1d
+imbalance_strategy: none        # IMBALANCE_STRATEGY: none | auto | rare_events (training partition only)
+imbalance_max_majority: null    # IMBALANCE_MAX_MAJ: with rare_events, max negative training windows
+epochs: 3                       # EPOCHS: training epochs of every trial
+max_trials: 3                   # TRIALS: hyperparameter combinations tried
+episode_gap: 2160               # EPISODE_GAP: incident separation for the evaluation, units of Tu (6 h)
+
+# --- Fixed for the course -----------------------------------
+seed: 42
+# Split in time: the data is cut in blocks of block_days; whole blocks go to one
+# partition (blocks with positives and without positives are distributed
+# separately, so that every partition gets positives when possible); windows
+# within OW+LT+PW of a block border are not used, so no window spans two partitions.
+split: {train: 0.70, val: 0.15, test: 0.15}
+block_days: 7
+selection_metric: pr_auc        # trial selection on the validation partition
+threshold_rule: max_f1          # decision threshold chosen on the validation partition
+max_train_samples: null         # no limit
+
+search_space:
+  common:
+    learning_rate: [0.001, 0.0005]
+    batch_size: [32, 64]
+    dropout: [0.0, 0.2]
+  dense_bow:
+    n_layers: [1, 2]
+    units: [32, 64]
+  sequence_embedding:
+    embed_dim: [8, 16]
+    n_layers: [1, 2]
+    units: [32, 64]
+  cnn1d:
+    embed_dim: [8, 16]
+    filters: [16, 32]
+    kernel_size: [3, 5]
+    n_layers: [1]
+    units: [32, 64]

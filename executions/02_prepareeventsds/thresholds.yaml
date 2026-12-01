@@ -1,0 +1,23 @@
+# ============================================================
+# Initial thresholds of the P02 warnings (Stage Report, section 3)
+# ============================================================
+# A starting point for the students' judgement of "good enough", not a pass
+# mark: a warning states a fact and its possible consequence, never a verdict.
+# The lecturer may tune the values here without touching the code.
+# ============================================================
+
+P02-W01:
+  threshold: 10
+  description: Observed event types with fewer occurrences than this are rare (count)
+
+P02-W02:
+  threshold: 0
+  description: Variables that produce no event (count above which a warning is given)
+
+P02-W03:
+  threshold: 1.0
+  description: Observations carrying a NaN event (% of the observations)
+
+P02-W04:
+  threshold: 95.0
+  description: Share of the observations of a variable held by a single band (%)

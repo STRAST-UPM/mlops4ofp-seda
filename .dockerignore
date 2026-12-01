@@ -1,0 +1,5 @@
+# The build context needs only these files;
+# the rest of the project is mounted on /work when it runs.
+*
+!requirements.lock
+!docker/

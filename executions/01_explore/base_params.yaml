@@ -1,0 +1,23 @@
+# ============================================================
+# Base parameters of P01 — Explore
+# `make variant1` copies them into the params.yaml of each new variant,
+# replacing the values given on the command line. Do not edit params.yaml.
+# Rules and descriptions: mlops4ofp/schemas/traceability_schema.yaml (param_rules).
+# ============================================================
+
+# RAW dataset (make variant1 RAW=…), relative to the project folder.
+# CSV, CSV.gz or parquet, with a time column (Timestamp) and numeric variables.
+raw_dataset_path: data/raw.csv
+
+# Cleaning of invalid values (make variant1 CLEANING_STRATEGY=…):
+#   none   keep every value as it is (the report shows the invalid values found)
+#   basic  values listed in nan_values become missing (NaN)
+#   full   basic + error_values_by_column; then rows with every variable missing are dropped
+cleaning_strategy: none
+
+# Values that mean "no valid measurement" in any variable (make variant1 NAN_VALUES='[…]')
+nan_values:
+  - -999999.0
+
+# Invalid values of specific variables, used by "full" (make variant1 ERROR_VALUES='{…}')
+error_values_by_column: {}

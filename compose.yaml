@@ -1,0 +1,24 @@
+# MLOps4OFP — SEDA
+# Usage (from the project folder):
+#   docker compose run --rm mlops            # terminal inside the container
+#   docker compose run --rm mlops make ...   # a single command
+services:
+  mlops:
+    build: .
+    image: mlops4ofp-seda:2026-27
+    volumes:
+      - .:/work
+    working_dir: /work
+    # Published only when the container is opened with --service-ports
+    # (docker compose run --rm --service-ports mlops): P07 service and MLflow UI
+    ports:
+      - "8000:8000"
+      - "5000:5000"
+    stdin_open: true
+    tty: true
+    environment:
+      # Recorded in every Stage Report (Code version)
+      - MLOPS4OFP_IMAGE=mlops4ofp-seda:2026-27
+      # Only for the REMOTE setup (DAGsHub); empty in local mode
+      - DAGSHUB_USER
+      - DAGSHUB_TOKEN

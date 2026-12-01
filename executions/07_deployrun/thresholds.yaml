@@ -1,0 +1,19 @@
+# ============================================================
+# Initial thresholds of the P07 warnings (Stage Report, section 3)
+# ============================================================
+# A starting point for the students' judgement of "good enough", not a pass
+# mark: a warning states a fact and its possible consequence, never a verdict.
+# The lecturer may tune the values here without touching the code.
+# ============================================================
+
+P07-W01:
+  threshold: 200
+  description: 95th percentile of the request latency above this value (ms, HTTP transport)
+
+P07-W02:
+  threshold: 0
+  description: Test windows of a model with a different decision (deployed service vs offline model) above this number
+
+P07-W03:
+  threshold: 5
+  description: A model whose replayed period contains fewer incidents than this number

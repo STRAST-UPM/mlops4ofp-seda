@@ -1,0 +1,31 @@
+# ============================================================
+# Base parameters of P03 — Prepare windows
+# `make variant3` copies them into the params.yaml of each new variant,
+# replacing the values given on the command line. Do not edit params.yaml.
+# Rules and descriptions: mlops4ofp/schemas/traceability_schema.yaml (param_rules).
+# ============================================================
+
+# Which candidate windows are opened (make variant3 WS=…):
+#   synchro   OW or PW contains events
+#   asynOW    the observation window starts with an event (event in its first Tu)
+#   withinPW  PW contains events
+#   asynPW    the prediction window starts with an event (event in its first Tu)
+window_strategy: null
+
+# Windows with NaN events in OW or PW (make variant3 NAN=…): preserve | discard
+nan_strategy: null
+
+# Window geometry, in units of Tu (with Tu = 10 s: OW = 600 is 100 minutes),
+# with the names of online failure prediction (OFP):
+#   | OW: data window Δt_d | LT: lead time Δt_l | PW: prediction period Δt_p |
+# LT must cover the warning time Δt_w the operator needs to react.
+OW: null
+LT: null
+PW: null
+
+# Step between the starts of two candidate windows, in units of Tu (make variant3 STRIDE=…).
+# 1: a candidate window every Tu (consecutive windows share almost all their OW).
+stride: 1
+
+# Sampling interval in seconds (make variant3 TU=…). Empty: inherited from P02.
+Tu: null

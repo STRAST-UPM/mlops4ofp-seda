@@ -1,0 +1,27 @@
+# ============================================================
+# Base parameters of P02 — Prepare events
+# `make variant2` copies them into the params.yaml of each new variant,
+# replacing the values given on the command line. Do not edit params.yaml.
+# Rules and descriptions: mlops4ofp/schemas/traceability_schema.yaml (param_rules).
+# ============================================================
+
+# Band limits as % of the range [min, max] of each variable (make variant2 BANDS="40 60 80").
+# They are value ranges, not percentiles: with min = 0 and max = 200, "40 60 80"
+# gives the bands [0, 80), [80, 120), [120, 160), [160, 200], named 0_40, 40_60, 60_80, 80_100.
+band_thresholds_pct: [5, 15, 25, 35, 65, 75, 85, 95]
+
+# Events per variable (make variant2 STRATEGY=…):
+#   transitions  an event when the value moves to another band between consecutive observations
+#   levels       an event with the band of every observation
+#   both         transitions and levels
+# Default: transitions. levels and both give one event per observation and variable:
+# with the full dataset they need much more memory than a laptop has.
+event_strategy: transitions
+
+# Missing values (make variant2 NAN=…):
+#   keep     an event <variable>_NaN_NaN marks each missing value
+#   discard  missing values produce no event
+nan_handling: keep
+
+# Sampling interval in seconds (make variant2 TU=…). Empty: inherited from P01.
+Tu: null

@@ -1,0 +1,9 @@
+# LF line endings in every text file, also on Windows
+# (make and bash inside the container do not accept CRLF).
+* text=auto eol=lf
+*.gz binary
+*.parquet binary
+*.png binary
+*.docx binary
+*.pptx binary
+*.pdf binary

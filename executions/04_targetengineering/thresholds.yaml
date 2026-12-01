@@ -1,0 +1,23 @@
+# ============================================================
+# Initial thresholds of the P04 warnings (Stage Report, section 3)
+# ============================================================
+# A starting point for the students' judgement of "good enough", not a pass
+# mark: a warning states a fact and its possible consequence, never a verdict.
+# The lecturer may tune the values here without touching the code.
+# ============================================================
+
+P04-W01:
+  threshold: 1.0
+  description: Positive class below this share of the windows (%)
+
+P04-W02:
+  threshold: 30
+  description: Days with positive windows below this number (few different situations)
+
+P04-W03:
+  threshold: 50.0
+  description: Share of the positives in the 5 days with the most positives above this value (%)
+
+P04-W04:
+  threshold: 10.0
+  description: Positives whose OW (as a sequence) also occurs in negative windows above this share (%)

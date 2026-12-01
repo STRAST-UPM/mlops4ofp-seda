@@ -1,0 +1,29 @@
+# ============================================================
+# Base parameters of P07 — Deploy-run
+# `make variant7` copies them into the params.yaml of each new variant,
+# replacing the values given on the command line. Do not edit params.yaml.
+# Rules and descriptions: mlops4ofp/schemas/traceability_schema.yaml (param_rules).
+# ============================================================
+
+# The P06 variant whose package is deployed (make variant7 PARENT=…)
+parent_variant: null
+
+# Measurements replayed (make variant7 PERIOD=…):
+#   test_incidents  the test blocks of P05 that contain incidents (default)
+#   all             the whole dataset (use TRANSPORT=memory TU_REAL=0 CHUNK=1440)
+#   test            all the test blocks of P05
+#   range           from period_from to period_to (make variant7 FROM=… TO=…)
+period: test_incidents
+period_from: null
+period_to: null
+
+# Rows (one per Tu) sent in each request (make variant7 CHUNK=…): 1 is a real sensor stream.
+chunk: 1
+
+# Real seconds per Tu while replaying (make variant7 TU_REAL=…): 0.01 sends 100 rows per
+# second (one week of data in about 10 minutes); 0 sends as fast as possible.
+tu_real: 0.01
+
+# http: requests to the Flask service over the network; memory: the same service called
+# directly, without network (same predictions, much faster) (make variant7 TRANSPORT=…).
+transport: http

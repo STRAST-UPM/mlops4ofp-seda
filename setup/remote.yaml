@@ -1,0 +1,41 @@
+# ============================================================
+# MLOps4OFP — REMOTE setup
+# ============================================================
+#
+# Work with remotes:
+#   - Git: GitHub
+#   - DVC: DAGsHub (DVC repository)
+#   - MLflow: DAGsHub (experiment tracking)
+#
+# Before using it:
+# 1. GITHUB
+#    - Create an account at https://github.com
+#    - Create an empty PRIVATE repository
+#    - Check access: git ls-remote <remote_url>
+#
+# 2. DAGSHUB
+#    - Create an account at https://dagshub.com
+#    - Create a private repository in DAGsHub
+#    - Create an access token (Settings → API)
+#    - Export it: export DAGSHUB_TOKEN=xxxxx
+#
+# Replace the <…> placeholders with the repositories of your group before using it.
+#
+# Usage:
+#   make setup SETUP_CFG=setup/remote.yaml
+#   make check-setup
+#
+# ============================================================
+
+git:
+  mode: custom
+  remote_url: https://github.com/<github-user-or-organisation>/<repository>.git
+
+dvc:
+  backend: dagshub
+  repo: <dagshub-user>/<repository>
+
+mlflow:
+  enabled: true
+  backend: dagshub
+  tracking_uri: https://dagshub.com/<dagshub-user>/<repository>.mlflow
