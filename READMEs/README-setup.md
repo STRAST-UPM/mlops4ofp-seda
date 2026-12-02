@@ -86,7 +86,7 @@ docker compose run --rm mlops make script1-run VARIANT=v101
 ### Web pages from the container: MLflow and the P07 service
 
 Two commands open a service that you use from the browser or `curl` of your computer:
-`make ui` (MLflow, http://localhost:5000) and `make serve7` (P07 prediction service,
+`make ui` (MLflow, http://localhost:5050) and `make serve7` (P07 prediction service,
 http://localhost:8000). Their ports are published only if the container is opened with:
 
 ```bash

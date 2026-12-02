@@ -165,6 +165,7 @@ data:
 # TESTS: automated tests of the platform (tests/), inside the container
 # ------------------------------------------------------------
 test:
+	@test -d tests || (echo "[INFO] The automated tests are not part of the course copy of the platform."; exit 1)
 	@$(PYTHON) -m pytest tests -q
 
 # ------------------------------------------------------------
@@ -1176,11 +1177,12 @@ help7:
 # Unified UI (portable)
 ############################################
 
-# MLflow UI on port 5000, reachable from the computer at http://localhost:5000
+# MLflow UI on port 5000 of the container, reachable from the computer at http://localhost:5050
+# (compose.yaml maps 5050 -> 5000: port 5000 of macOS is taken by AirPlay Receiver)
 # (open the container with published ports: docker compose run --rm --service-ports mlops)
 ui:
 	@test -f .mlops4ofp/setup.yaml || (echo "[ERROR] Run make setup first"; exit 1)
-	@echo "==> MLflow UI at http://localhost:5000  (stop it with Ctrl-C)"
+	@echo "==> MLflow UI at http://localhost:5050  (stop it with Ctrl-C)"
 	@echo "    If the page does not open, leave the container and open it with:"
 	@echo "    docker compose run --rm --service-ports mlops"
 	@. .mlops4ofp/env.sh && $(PYTHON) -m mlflow ui --host 0.0.0.0 --port 5000
@@ -1220,7 +1222,7 @@ help:
 	@echo ""
 	@echo " SETUP AND MAINTENANCE:"
 	@echo "   make help-setup          # project setup (once), check-setup, data"
-	@echo "   make ui                  # MLflow UI on port 5000 (container opened with --service-ports)"
+	@echo "   make ui                  # MLflow UI at http://localhost:5050 (container opened with --service-ports)"
 	@echo "   make test                # automated tests of the platform"
 	@echo "   make clean-all-all       # clean all phases"
 	@echo ""

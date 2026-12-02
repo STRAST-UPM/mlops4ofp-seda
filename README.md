@@ -38,15 +38,15 @@ make check-setup  # check that everything is ready
 make data         # unpack data/raw.csv.gz -> data/raw.csv
 ```
 
-### 3. First run (P01), inside the container
+### 3. The practical sessions
 
-```bash
-make variant1 VARIANT=v101 RAW=data/raw.csv
-make script1-run VARIANT=v101
-```
+Do not run the phases ahead: each session has a **command sheet** (course Moodle) with the exact
+commands and variants, starting with P01 in Session 62 (`v100`, with the cleaning of the invalid
+values of the dataset). A variant can be created only once. The practical guide (Moodle) explains
+the workflow; `make help1` … `make help7` list the parameters of each phase.
 
-The results appear in your folder, in `executions/01_explore/v101/`; open
-`01_explore_report.html` in your browser.
+The results appear in your folder, in `executions/<phase>/<variant>/`; open
+`<phase>_report.html` in your browser.
 
 Environment guide and common problems: [READMEs/README-setup.md](READMEs/README-setup.md)
 
@@ -93,7 +93,7 @@ data/               # the dataset raw.csv.gz (from Moodle, not in the repository
 setup/              # environment configuration (local.yaml, remote.yaml)
 mlops4ofp/          # project library (variants, traceability, reports, prediction service)
 scripts/            # one script per phase
-tests/              # automated tests (make test)
+tests/              # automated tests (make test; development copy only)
 executions/         # results per phase and variant
 READMEs/            # documentation of every phase
 ```

@@ -13,7 +13,7 @@ services:
     # (docker compose run --rm --service-ports mlops): P07 service and MLflow UI
     ports:
       - "8000:8000"
-      - "5000:5000"
+      - "5050:5000"   # MLflow UI at http://localhost:5050 (port 5000 of macOS is taken by AirPlay Receiver)
     stdin_open: true
     tty: true
     environment:

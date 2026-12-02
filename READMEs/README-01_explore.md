@@ -15,7 +15,8 @@ All commands run inside the container (`docker compose run --rm mlops`, see
 ## Workflow
 
 ```bash
-make variant1 VARIANT=v101 RAW=data/raw.csv
+make variant1 VARIANT=v101 RAW=data/raw.csv CLEANING_STRATEGY=full NAN_VALUES='[-999999]' \
+    ERROR_VALUES='{Outlet_Temperature: [-52.5]}'      # example: the session sheets give the full list
 make script1-run VARIANT=v101
 make script1-check-results VARIANT=v101
 make publish1 VARIANT=v101          # optional: version the variant (local DVC + git)
